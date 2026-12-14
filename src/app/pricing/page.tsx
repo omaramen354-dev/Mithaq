@@ -1,6 +1,6 @@
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { paymentRequests } from "@/db/schema";
+import { paymentRequests, users } from "@/db/schema";
 import { desc, eq } from "drizzle-orm";
 import PricingClient from "./PricingClient";
 import type { Metadata } from "next";
@@ -45,7 +45,14 @@ export default async function PricingPage() {
   const isLoggedIn = Boolean(session?.user?.dbId);
 
   let myRequests: { id: string; plan: string; status: string; createdAt: string }[] = [];
+  let activePlan: string | null = null;
   if (isLoggedIn) {
+    const [account] = await db.select({ plan: users.plan, expires: users.planExpiresAt, singleUsed: users.isSingleUsed })
+      .from(users).where(eq(users.id, session!.user!.dbId!)).limit(1);
+    if (account && account.plan !== "free" &&
+        (account.plan === "single" ? !account.singleUsed : Boolean(account.expires && account.expires.getTime() > Date.now()))) {
+      activePlan = account.plan;
+    }
     const rows = await db
       .select({
         id: paymentRequests.id,
@@ -70,6 +77,7 @@ export default async function PricingPage() {
       isLoggedIn={isLoggedIn}
       userName={session?.user?.name || null}
       myRequests={myRequests}
+      activePlan={activePlan}
       paymentConfig={getPaymentConfig()}
     />
   );

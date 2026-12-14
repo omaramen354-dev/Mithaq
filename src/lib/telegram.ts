@@ -24,6 +24,13 @@ export function escTelegramHtml(value: unknown): string {
 
 const esc = escTelegramHtml;
 
+/** Timestamp in the founder's local time, independent of the server timezone. */
+export function telegramTime(date = new Date()): string {
+  return `${new Intl.DateTimeFormat("ar-SY", {
+    timeZone: "Asia/Damascus", dateStyle: "medium", timeStyle: "medium",
+  }).format(date)} (دمشق)`;
+}
+
 export function telegramConfigured(): boolean {
   return Boolean(
     process.env.TELEGRAM_BOT_TOKEN?.trim() &&
@@ -77,7 +84,7 @@ export async function registerTelegramWebhook(
       body: JSON.stringify({
         url: webhookUrl,
         secret_token: secret,
-        allowed_updates: ["callback_query"],
+        allowed_updates: ["callback_query", "message"],
         drop_pending_updates: false,
       }),
     });
@@ -107,6 +114,7 @@ export async function sendTelegramMessage(
     const res = await fetch(`https://api.telegram.org/bot${token}/sendMessage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(4000),
       body: JSON.stringify(payload),
     });
     const data = (await res.json()) as TgResult;
@@ -185,7 +193,7 @@ export async function notifyContractEvent(
   kind: "opened" | "signed" | "signing",
   actor?: { name?: string; party?: string }
 ): Promise<TgResult> {
-  const now = new Date().toLocaleString("ar-SY");
+  const now = telegramTime();
   const typeName = esc(info.typeName);
   const ref = esc(info.ref);
   const party1 = esc(info.party1Name);
@@ -254,7 +262,7 @@ export async function notifyPaymentEvent(info: {
   userEmail: string;
   adminUrl?: string;
 }): Promise<TgResult> {
-  const now = new Date().toLocaleString("ar-SY");
+  const now = telegramTime();
   const header =
     info.source === "usdt_auto_verified"
       ? "⚡ <b>دفعة USDT موثّقة تلقائياً من بلوكشين TRON!</b>"
@@ -325,7 +333,7 @@ export async function notifyErrorEvent(info: {
   userEmail?: string;
   adminUrl?: string;
 }): Promise<TgResult> {
-  const now = new Date().toLocaleString("ar-SY");
+  const now = telegramTime();
   const title =
     info.source === "server"
       ? "🔥 <b>خطأ خادم فوري — منصة ميثاق</b>"

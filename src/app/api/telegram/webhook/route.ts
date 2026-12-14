@@ -6,6 +6,8 @@ import {
   editTelegramMessage,
   escTelegramHtml,
   telegramConfigured,
+  sendTelegramMessage,
+  telegramTime,
   verifyTelegramWebhookSecret,
   type InlineKeyboardButton,
   type InlineKeyboardMarkup,
@@ -45,6 +47,7 @@ type TgCallbackQuery = {
 type TgUpdate = {
   update_id?: number;
   callback_query?: TgCallbackQuery;
+  message?: { chat?: { id?: number; type?: string }; from?: { id?: number }; text?: string };
 };
 
 const CALLBACK_RE =
@@ -86,6 +89,25 @@ export async function POST(req: NextRequest) {
   const parsed = await readBoundedJson<TgUpdate>(req, 32_768);
   if (!parsed.ok) {
     return noStoreJson({ ok: false, message: parsed.message }, { status: parsed.status });
+  }
+
+  // Read-only commands are restricted to the configured private owner chat.
+  const message = parsed.data?.message;
+  if (message) {
+    const owner = (process.env.TELEGRAM_CHAT_ID || "").trim();
+    if (!owner || owner.startsWith("-") || message.chat?.type !== "private" ||
+        String(message.chat?.id) !== owner || String(message.from?.id) !== owner) {
+      return noStoreJson({ ok: false, message: "Forbidden chat/sender" }, { status: 403 });
+    }
+    const command = (message.text || "").trim().split(/\s+/)[0].toLowerCase().split("@")[0];
+    if (["/start", "/help", "/status"].includes(command)) {
+      const text = command === "/status"
+        ? `✅ البوت يستقبل رسائلك الآن. هذا لا يفحص قاعدة البيانات أو المدفوعات.\n🕒 ${telegramTime()}`
+        : "أهلاً بك في بوت ميثاق.\n/status لاختبار استقبال البوت\n/help لعرض الأوامر\nإشعارات الدفع تتضمن أزرار المراجعة. هذا مساعد أوامر بسيط وليس ذكاءً اصطناعياً.";
+      const sent = await sendTelegramMessage(text);
+      if (!sent.ok) return noStoreJson({ ok: false }, { status: 502 });
+    }
+    return noStoreJson({ ok: true });
   }
 
   const cb = parsed.data?.callback_query;

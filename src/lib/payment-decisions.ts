@@ -6,7 +6,7 @@
 
 import { db } from "@/db";
 import { paymentRequests, transactions, users } from "@/db/schema";
-import { and, eq, inArray } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { findPlan, MONTH_DAYS } from "@/lib/plans";
 import { logEvent } from "@/lib/logger";
 
@@ -164,15 +164,6 @@ export async function decideTransaction(
     const isOnce = plan.unit === "once";
 
     await db.batch([
-      db
-        .update(paymentRequests)
-        .set({ status: "paid", updatedAt: now })
-        .where(
-          and(
-            eq(paymentRequests.userId, tx.userId),
-            inArray(paymentRequests.status, ["pending", "manual_review"])
-          )
-        ),
       db
         .update(users)
         .set({

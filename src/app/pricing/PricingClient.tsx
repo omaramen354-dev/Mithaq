@@ -29,11 +29,13 @@ export default function PricingClient({
   isLoggedIn,
   userName,
   myRequests,
+  activePlan,
   paymentConfig,
 }: {
   isLoggedIn: boolean;
   userName: string | null;
   myRequests: MyReq[];
+  activePlan: string | null;
   paymentConfig: PublicPaymentConfig;
 }) {
   const WALLET = paymentConfig.usdtWallet;
@@ -57,10 +59,6 @@ export default function PricingClient({
           .filter((r) => r.status === "pending" || r.status === "manual_review")
           .map((r) => r.plan)
       ),
-    [myRequests]
-  );
-  const paidPlans = useMemo(
-    () => new Set(myRequests.filter((r) => r.status === "paid").map((r) => r.plan)),
     [myRequests]
   );
 
@@ -173,7 +171,7 @@ export default function PricingClient({
       <section className="pricing-grid">
         {PAID_PLANS.map((p) => {
           const pending = pendingPlans.has(p.id);
-          const paid = paidPlans.has(p.id);
+          const paid = !p.service && activePlan === p.id;
           return (
             <article
               key={p.id}
@@ -200,13 +198,13 @@ export default function PricingClient({
                 ))}
               </ul>
               <div className="plan-cta">
-                {paid ? (
+                {pending ? (
+                  <span className="plan-state wait">
+                    <i className="fas fa-hourglass-half" /> {paid ? "مفعّلة — بانتظار التدقيق" : "طلبك قيد المراجعة"}
+                  </span>
+                ) : paid ? (
                   <span className="plan-state ok">
                     <i className="fas fa-circle-check" /> مفعّلة في حسابك
-                  </span>
-                ) : pending ? (
-                  <span className="plan-state wait">
-                    <i className="fas fa-hourglass-half" /> طلبك قيد المراجعة
                   </span>
                 ) : isLoggedIn ? (
                   <div style={{ display: "flex", flexDirection: "column", gap: 7 }}>
