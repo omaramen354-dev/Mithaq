@@ -58,6 +58,9 @@ export default async function ContractGuidePage({ params }: Props) {
 
       <div className="legal-body">
         <section className="legal-section">
+          <p>البنود عامة وغير مخصصة لقانون دولة بعينها. قد تختلف متطلبات التوقيع والتسجيل بحسب نوع العقد وظروفه. البصمة لا تثبت الهوية أو تمنح تصديقاً رسمياً وحدها.</p>
+        </section>
+        <section className="legal-section">
           <h2>أهم ما يغطيه {guide.name}</h2>
           {guide.keyPoints.map((pt, i) => (
             <p key={i}>• {pt}</p>
@@ -78,7 +81,7 @@ export default async function ContractGuidePage({ params }: Props) {
         <div className="legal-contact">
           <i className="fas fa-file-signature" />
           <span>
-            جاهز لتوثيق عقدك؟{" "}
+            جاهز لإنشاء عقدك؟{" "}
             <Link href="/" style={{ fontWeight: 700, textDecoration: "underline" }}>
               ابدأ إنشاء {guide.name} الآن مجاناً
             </Link>

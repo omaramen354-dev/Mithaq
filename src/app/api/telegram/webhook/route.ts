@@ -160,7 +160,7 @@ export async function POST(req: NextRequest) {
       nextButtons = [];
     } else if (op === "s") {
       decision = await decideTransaction(id, "suspend", tgActor);
-      statusLineHtml = "❄️ <b>تم تجميد الحساب وإبطال بصمة عقوده وQR فوراً</b> (عبر تيليجرام)";
+      statusLineHtml = "❄️ <b>تم تجميد الحساب وحجب خدمات التحقق والروابط لعقوده فوراً</b> (عبر تيليجرام)";
       nextButtons = [[{ text: "🔓 فك التجميد (تراجع)", callback_data: `tx:u:${id}` }]];
     } else if (op === "u") {
       decision = await decideTransaction(id, "unsuspend", tgActor);
@@ -182,7 +182,7 @@ export async function POST(req: NextRequest) {
       nextButtons = [];
     } else if (op === "f") {
       decision = await decidePaymentRequest(id, "freeze", tgActor);
-      statusLineHtml = "❄️ <b>تم رفض الدفعة وتجميد الحساب وإبطال بصمة عقوده وQR فوراً</b> (عبر تيليجرام)";
+      statusLineHtml = "❄️ <b>تم رفض الدفعة وتجميد الحساب وحجب خدمات التحقق والروابط لعقوده فوراً</b> (عبر تيليجرام)";
       nextButtons = [[{ text: "🔓 فك التجميد وتأكيد", callback_data: `pr:u:${id}` }]];
     } else if (op === "u") {
       decision = await decidePaymentRequest(id, "unfreeze", tgActor);

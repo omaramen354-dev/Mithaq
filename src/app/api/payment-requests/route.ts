@@ -2,8 +2,8 @@ import { NextRequest } from "next/server";
 import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { contracts, paymentRequests, transactions, users } from "@/db/schema";
-import { and, eq, gte, ilike, inArray, sql } from "drizzle-orm";
+import { contracts, paymentRequests, transactions } from "@/db/schema";
+import { and, eq, gte, inArray, sql } from "drizzle-orm";
 import { findPlan, MONTH_DAYS } from "@/lib/plans";
 import { isUuid } from "@/lib/contract-schema";
 import { isUserSuspended } from "@/lib/mithaq-guard";
@@ -12,6 +12,7 @@ import { noStoreJson } from "@/lib/client-ip";
 import { notifyPaymentEvent } from "@/lib/telegram";
 import { logEvent } from "@/lib/logger";
 import { isValidTronTxid, verifyUsdtTrc20Transfer } from "@/lib/tron-verify";
+import { atomicPaymentRequest } from "@/lib/payment-atomic";
 
 export const runtime = "nodejs";
 
@@ -68,9 +69,9 @@ export async function POST(req: NextRequest) {
   const txRef = normalize(body.txRef);
   const senderName = normalize(body.senderName);
 
-  if (txRef.length < 6 || txRef.length > 120) {
+  if (txRef.length < 6 || txRef.length > 120 || txRef.includes(" | ")) {
     return noStoreJson(
-      { ok: false, message: "رقم العملية/الإيصال يجب أن يكون بين 6 و 120 حرفاً." },
+      { ok: false, message: "رقم العملية/الإيصال يجب أن يكون بين 6 و 120 حرفاً وألا يحتوي على الفاصل | بين مسافتين." },
       { status: 422 }
     );
   }
@@ -126,24 +127,6 @@ export async function POST(req: NextRequest) {
         message: "أرسلت طلبات كثيرة خلال 24 ساعة — انتظر المراجعة أو تواصل مع الدعم.",
       },
       { status: 429 }
-    );
-  }
-
-  /* منع إعادة استخدام نفس TXID/رقم الإيصال عبر أي حساب (منع Replay Attack) */
-  const dupTx = await db
-    .select({ id: paymentRequests.id })
-    .from(paymentRequests)
-    .where(
-      and(
-        ilike(paymentRequests.txRef, `${txRef}%`),
-        inArray(paymentRequests.status, ["pending", "manual_review", "paid"])
-      )
-    )
-    .limit(1);
-  if (dupTx.length) {
-    return noStoreJson(
-      { ok: false, message: "رقم العملية (TXID / الإيصال) مُستخدم مسبقاً — تأكد من الرقم الصحيح." },
-      { status: 409 }
     );
   }
 
@@ -232,29 +215,13 @@ export async function POST(req: NextRequest) {
           : null;
       const isOnce = plan.unit === "once";
 
-      await db.batch([
-        db.insert(paymentRequests).values({
-          id: reqId,
-          userId: session.user.dbId,
-          contractId: verifiedContractId,
-          plan: plan.id,
-          amountUsd: String(check.amountUsdt.toFixed(2)),
-          method: "usdt",
-          status: "paid",
-          txRef: storedTxRef,
-          createdAt: now,
-          updatedAt: now,
-        }),
-        db
-          .update(users)
-          .set({
-            plan: plan.id,
-            planExpiresAt: expires,
-            paidOnce: isOnce ? true : undefined,
-            isSingleUsed: plan.id === "single" ? false : undefined,
-          })
-          .where(eq(users.id, session.user.dbId)),
-      ]);
+      const inserted = await atomicPaymentRequest({
+        id: reqId, userId: session.user.dbId, contractId: verifiedContractId,
+        reference: txRef, storedReference: storedTxRef, plan: plan.id,
+        amount: String(check.amountUsdt.toFixed(2)), method: "usdt", status: "paid",
+        instant: true, once: isOnce, now, expires,
+      });
+      if (!inserted) return noStoreJson({ ok: false, message: "الطلب مكرر أو لديك عملية قيد المراجعة." }, { status: 409 });
 
       await logEvent({
         action: "usdt_auto_verified",
@@ -301,29 +268,13 @@ export async function POST(req: NextRequest) {
         ? new Date(now.getTime() + MONTH_DAYS * 864e5)
         : null;
 
-    await db.batch([
-      db.insert(paymentRequests).values({
-        id: reqId,
-        userId: session.user.dbId,
-        contractId: verifiedContractId,
-        plan: plan.id,
-        amountUsd: String(plan.priceUsd),
-        method: "usdt",
-        status: "manual_review",
-        txRef: storedTxRef,
-        createdAt: now,
-        updatedAt: now,
-      }),
-      /* تفعيل فوري دون منح paidOnce إلا بعد تأكيد المشرف (تيليجرام أو /admin) */
-      db
-        .update(users)
-        .set({
-          plan: plan.id,
-          planExpiresAt: expires,
-          isSingleUsed: plan.id === "single" ? false : undefined,
-        })
-        .where(eq(users.id, session.user.dbId)),
-    ]);
+    const inserted = await atomicPaymentRequest({
+      id: reqId, userId: session.user.dbId, contractId: verifiedContractId,
+      reference: txRef, storedReference: storedTxRef, plan: plan.id,
+      amount: String(plan.priceUsd), method: "usdt", status: "manual_review",
+      instant: true, once: false, now, expires,
+    });
+    if (!inserted) return noStoreJson({ ok: false, message: "الطلب مكرر أو لديك عملية قيد المراجعة." }, { status: 409 });
 
     await logEvent({
       action: "usdt_instant_activated",
@@ -356,25 +307,20 @@ export async function POST(req: NextRequest) {
         ok: true,
         autoVerified: true,
         pendingAudit: true,
-        message: `تم تفعيل باقة «${plan.title}» فوراً — مزاياك جاهزة الآن! سيراجع الفريق رقم الحوالة في التدقيق المسائي، وأي رقم غير مطابق يعرّض الحساب للتجميد وإبطال العقود.`,
+        message: `تم تفعيل باقة «${plan.title}» فوراً — مزاياك جاهزة الآن! سيراجع الفريق رقم الحوالة في التدقيق المسائي، وأي رقم غير مطابق يعرّض الحساب للتجميد وحجب خدمات التحقق والروابط لعقوده.`,
       },
       { status: 201 }
     );
   }
 
   /* ===== 3. طلبات الخدمات (مثل المراجعة القانونية) أو شام كاش من النافذة ===== */
-  await db.insert(paymentRequests).values({
-    id: reqId,
-    userId: session.user.dbId,
-    contractId: verifiedContractId,
-    plan: plan.id,
-    amountUsd: String(plan.priceUsd),
-    method,
-    status: "pending",
-    txRef: storedTxRef,
-    createdAt: now,
-    updatedAt: now,
+  const inserted = await atomicPaymentRequest({
+    id: reqId, userId: session.user.dbId, contractId: verifiedContractId,
+    reference: txRef, storedReference: storedTxRef, plan: plan.id,
+    amount: String(plan.priceUsd), method, status: "pending",
+    instant: false, once: false, now, expires: null,
   });
+  if (!inserted) return noStoreJson({ ok: false, message: "الطلب مكرر أو لديك طلب قيد المراجعة." }, { status: 409 });
 
   /* إشعار فوري للمشرف على تيليجرام مع أزرار التأكيد/التجميد المباشرة */
   notifyPaymentEvent({

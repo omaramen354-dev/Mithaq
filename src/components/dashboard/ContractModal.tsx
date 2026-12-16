@@ -1391,6 +1391,10 @@ export default function ContractModal({ mode }: { mode: DashboardMode }) {
                 />
               </div>
 
+              <p role="note" style={{ lineHeight: 1.8, fontSize: 13 }}>
+                البنود عامة وليست مخصصة لقانون دولة بعينها. راجع البيانات والبنود قبل التوقيع؛ قد تُملأ بعض الخانات تلقائياً بقيم افتراضية. قد تتطلب بعض المعاملات تسجيلًا أو تصديقاً رسمياً، ويُستحسن الرجوع إلى مختص محلي عند الحاجة.
+              </p>
+
               {/* البنود */}
               <div className="form-group">
                 <label className="form-label">
@@ -1413,7 +1417,7 @@ export default function ContractModal({ mode }: { mode: DashboardMode }) {
                     style={{ padding: "9px 16px", fontSize: 12.5 }}
                     onClick={() => setPickerOpen(true)}
                   >
-                    ＋ بنود جاهزة (محررة قانونياً)
+                    ＋ بنود استرشادية قابلة للتعديل
                   </button>
                   <button
                     className="btn-modal-secondary"

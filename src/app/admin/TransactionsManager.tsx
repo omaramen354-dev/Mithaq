@@ -60,7 +60,7 @@ export default function TransactionsManager() {
       action === "verify"
         ? "تأكيد الحوالة وتفعيل الباقة؟"
         : action === "suspend"
-          ? "سيتم تجميد الحساب وإبطال بصمة SHA-256 ورمز QR لكل عقود المستخدم. متابعة؟"
+          ? "سيتم تجميد الحساب وحجب خدمات التحقق والروابط لعقود المستخدم. متابعة؟"
           : "رفع الحظر وإعادة المعاملة إلى فحص أولي؟";
     if (!window.confirm(confirmText)) return;
 
@@ -170,7 +170,7 @@ export default function TransactionsManager() {
                     onClick={() => act(r.id, "suspend")}
                   >
                     <i className="fas fa-ban" />
-                    تجميد وإبطال الهاش
+                    تجميد وحجب التحقق
                   </button>
                   <a
                     className="btn btn-wa"

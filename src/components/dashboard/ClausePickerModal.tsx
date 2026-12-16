@@ -86,7 +86,7 @@ export default function ClausePickerModal({
         >
           <div>
             <b style={{ fontSize: 15.5, color: "var(--green)" }}>
-              بنود جاهزة — محررة قانونياً
+              بنود استرشادية قابلة للتعديل
             </b>
             <p
               style={{ color: "var(--muted)", fontSize: 11.5, margin: "3px 0 0" }}
