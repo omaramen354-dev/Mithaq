@@ -93,7 +93,7 @@ export async function decideTransaction(
       actorId: reviewedBy,
       actorName: actor.actorName,
       actorEmail: actor.actorEmail,
-      detail: `تجميد الحساب وإبطال بصمة SHA-256 ورمز QR نظراً لمخالفة مالية${suffix}`,
+      detail: `تجميد الحساب وحجب خدمات التحقق والروابط نظراً لمخالفة مالية${suffix}`,
       meta: {
         txRef: tx.transactionNumber,
         plan: tx.planName,
@@ -105,7 +105,7 @@ export async function decideTransaction(
     return {
       ok: true,
       status: 200,
-      message: "تم تجميد الحساب وإبطال الهاش ورموز QR فوراً.",
+      message: "تم تجميد الحساب وحجب خدمات التحقق والروابط فوراً.",
     };
   }
 
@@ -233,7 +233,7 @@ export async function decideTransaction(
    2) قرارات طلبات الدفع (USDT TRC20 / شام كاش — جدول payment_requests)
    - paid:     تأكيد الدفعة نهائياً وتثبيت الباقة و paidOnce
    - rejected: رفض الطلب (وإن كان مفعّلاً فورياً manual_review يُجمّد الحساب!)
-   - freeze:   رفض الطلب + تجميد الحساب فوراً وإبطال بصمة عقوده وQR
+   - freeze:   رفض الطلب + تجميد الحساب فوراً وحجب خدمات التحقق والروابط لعقوده
    - unfreeze: فك التجميد عن طلب مجمّد وإعادة تفعيل باقته (تراجع من تيليجرام)
    ============================================================ */
 export async function decidePaymentRequest(
@@ -378,7 +378,7 @@ export async function decidePaymentRequest(
       actorName: actor.actorName,
       actorEmail: actor.actorEmail,
       detail: shouldFreeze
-        ? `رفض دفعة (${reqRow.plan}) عبر ${reqRow.method} وتجميد الحساب وإبطال بصمة عقوده${suffix}`
+        ? `رفض دفعة (${reqRow.plan}) عبر ${reqRow.method} وتجميد الحساب وحجب خدمات التحقق والروابط لعقوده${suffix}`
         : `رفض طلب دفعة (${reqRow.plan}) — ${reqRow.amountUsd} USDT عبر ${reqRow.method}${suffix}`,
       meta: {
         plan: reqRow.plan,
@@ -394,7 +394,7 @@ export async function decidePaymentRequest(
       ok: true,
       status: 200,
       message: shouldFreeze
-        ? "تم رفض الدفعة وتجميد الحساب وإبطال بصمة عقوده وQR فوراً."
+        ? "تم رفض الدفعة وتجميد الحساب وحجب خدمات التحقق والروابط لعقوده فوراً."
         : "تم رفض الطلب.",
     };
   }

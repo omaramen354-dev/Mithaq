@@ -45,7 +45,7 @@ export default function PaymentsManager({ requests }: { requests: PReq[] }) {
     if (
       action === "rejected" &&
       !window.confirm(
-        "رفض هذا الطلب؟ (إذا كانت الباقة مفعّلة فوراً سيتم تجميد الحساب وإبطال بصمة عقوده وQR فوراً)"
+        "رفض هذا الطلب؟ (إذا كانت الباقة مفعّلة فوراً سيتم تجميد الحساب وحجب خدمات التحقق والروابط لعقوده فوراً)"
       )
     )
       return;

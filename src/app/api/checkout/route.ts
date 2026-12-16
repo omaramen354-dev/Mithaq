@@ -10,6 +10,7 @@ import { isUserSuspended } from "@/lib/mithaq-guard";
 import { readBoundedJson } from "@/lib/contract-text";
 import { extractClientIp, noStoreJson } from "@/lib/client-ip";
 import { notifyPaymentEvent } from "@/lib/telegram";
+import { atomicCheckout } from "@/lib/payment-atomic";
 
 export const runtime = "nodejs";
 
@@ -153,28 +154,15 @@ export async function POST(req: NextRequest) {
 
   /* 6. حفظ المعاملة بحالة unverified + تفعيل فوري للباقة دون منح paidOnce
         (paidOnce لا يُمنح إلا بعد تأكيد المشرف في /admin أو تيليجرام، وفي حال التزوير
-        يجمّد المشرف الحساب فتُبطَل الباقة وكل العقود فوراً) */
+        يجمّد المشرف الحساب فتُحجب خدمات المنصة عن الحساب) */
   try {
-    await db.batch([
-      db.insert(transactions).values({
-        id: txId,
-        userId: session.user.dbId,
-        transactionNumber: txNumber,
-        contactPhone: phone,
-        planName: plan.id,
-        status: "unverified",
-        createdAt: now,
-        updatedAt: now,
-      }),
-      db
-        .update(users)
-        .set({
-          plan: plan.id,
-          planExpiresAt: expires,
-          isSingleUsed: plan.id === "single" ? false : undefined,
-        })
-        .where(eq(users.id, session.user.dbId)),
-    ]);
+    const inserted = await atomicCheckout({
+      id: txId, userId: session.user.dbId, reference: txNumber, phone,
+      plan: plan.id, now, expires,
+    });
+    if (!inserted) {
+      return noStoreJson({ ok: false, message: "لديك عملية قيد المراجعة أو رقم العملية مستخدم مسبقاً." }, { status: 409 });
+    }
   } catch (err) {
     console.error("[checkout] فشل حفظ المعاملة:", err);
     return noStoreJson(
@@ -227,6 +215,6 @@ export async function POST(req: NextRequest) {
     ok: true,
     activated: true,
     pendingAudit: true,
-    message: `تم تفعيل باقة ${plan.title} فوراً — مزاياك جاهزة الآن. سيراجع الفريق الحوالة في جولة التدقيق، وأي رقم عملية غير مطابق يؤدي لتجميد الحساب وإبطال العقود.`,
+    message: `تم تفعيل باقة ${plan.title} فوراً — مزاياك جاهزة الآن. سيراجع الفريق الحوالة في جولة التدقيق، وأي رقم عملية غير مطابق يؤدي لتجميد الحساب وحجب خدمات التحقق والروابط لعقوده.`,
   });
 }

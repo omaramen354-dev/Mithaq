@@ -75,8 +75,8 @@ export default function ContractSheet({
             <b>{hasCustomBrand && branding?.officeName ? branding.officeName : "مِــيــثَــاق"}</b>
             <span>
               {hasCustomBrand
-                ? "وثيقة رسمية موثّقة عبر منظومة ميثاق"
-                : "منظومة العقود والتوثيق الإلكتروني"}
+                ? "نسخة إلكترونية عبر منصة ميثاق"
+                : "منصة العقود والتوقيع الإلكتروني"}
             </span>
           </div>
         </div>
@@ -215,16 +215,16 @@ export default function ContractSheet({
         </div>
       </div>
 
-      {/* ===== شهادة التوثيق والإتمام ثنائية اللغة (AR / EN Certificate of Completion) ===== */}
-      <section className="sheet-cert" aria-label="شهادة التوثيق والإتمام — Certificate of Completion">
+      {/* ===== شهادة التوثيق والإتمام ثنائية اللغة (AR / EN Contract Status Record) ===== */}
+      <section className="sheet-cert" aria-label="سجل حالة العقد — Contract Status Record">
         <div className="sheet-cert-head">
           <div>
-            <strong>شهادة التوثيق والإتمام الرقمي</strong>
-            <span>موثّقة عبر منصة ميثاق ببصمة تشفيرية SHA-256</span>
+            <strong>سجل حالة العقد الإلكتروني</strong>
+            <span>البصمة للتحقق من المحتوى، وليست تصديقاً رسمياً أو إثباتاً للهوية</span>
           </div>
           <div dir="ltr" style={{ textAlign: "left" }}>
-            <strong>Certificate of Completion</strong>
-            <span>Cryptographically Sealed by Mithaq (SHA-256)</span>
+            <strong>Contract Status Record</strong>
+            <span>SHA-256 helps detect content changes; it is not official certification or identity proof</span>
           </div>
         </div>
         <div className="sheet-cert-grid">
@@ -277,7 +277,7 @@ export default function ContractSheet({
           </div>
           <div>
             <b>التحقق من سلامة الوثيقة</b>
-            <span>أي تغيير في نص العقد يغيّر البصمة فوراً</span>
+            <span>تساعد البصمة على كشف تغيّر محتوى العقد عند التحقق</span>
           </div>
           <code>FP: {hash ? hash.slice(0, 16) + "…" : "—"}</code>
         </div>
