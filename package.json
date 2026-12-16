@@ -12,7 +12,8 @@
     "db:generate": "drizzle-kit generate",
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
-    "test:payments": "tsx tests/payments/concurrency.ts"
+    "test:payments": "tsx tests/payments/concurrency.ts",
+    "test:tron": "tsx tests/payments/tron-verify.ts"
   },
   "dependencies": {
     "@fortawesome/fontawesome-free": "^6.5.0",

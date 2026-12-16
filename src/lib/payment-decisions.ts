@@ -58,6 +58,10 @@ export async function decideTransaction(
     };
   }
 
+  if (action === "unsuspend" && tx.status !== "suspended") {
+    return { ok: false, status: 409, alreadyDone: true, message: "هذه المعاملة ليست مجمّدة." };
+  }
+
   const now = new Date();
   const suffix = actor.via === "telegram" ? " (عبر تيليجرام)" : "";
   const reviewedBy = actor.actorId || null;
@@ -258,6 +262,14 @@ export async function decidePaymentRequest(
 
   /* ===== فك التجميد وتأكيد الدفعة (تراجع بضغطة واحدة من تيليجرام) ===== */
   if (action === "unfreeze") {
+    const [suspension] = await db
+      .select({ status: transactions.status })
+      .from(transactions)
+      .where(eq(transactions.transactionNumber, suspKey))
+      .limit(1);
+    if (reqRow.status !== "rejected" || suspension?.status !== "suspended") {
+      return { ok: false, status: 409, alreadyDone: true, message: "هذا الطلب ليس مجمّداً أو تم فك تجميده سابقاً." };
+    }
     const plan = findPlan(reqRow.plan);
     await db
       .update(transactions)

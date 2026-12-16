@@ -127,7 +127,7 @@ export async function verifyUsdtTrc20Transfer(
 
   try {
     const res = await fetch(
-      `https://api.trongrid.io/v1/transactions/${cleanTx}/events`,
+      `https://api.trongrid.io/v1/transactions/${cleanTx}/events?only_confirmed=true`,
       {
         method: "GET",
         headers,
@@ -143,7 +143,10 @@ export async function verifyUsdtTrc20Transfer(
       success?: boolean;
       data?: TronGridEvent[];
     };
-    const events = Array.isArray(payload?.data) ? payload.data : [];
+    if (payload?.success !== true || !Array.isArray(payload.data)) {
+      return { status: "unavailable", reason: "trongrid_invalid_response" };
+    }
+    const events = payload.data;
     if (events.length === 0) {
       return { status: "unavailable", reason: "tx_not_indexed_yet" };
     }
@@ -197,7 +200,10 @@ export async function verifyUsdtTrc20Transfer(
       };
     }
 
-    if (matchedTs > 0 && nowMs - matchedTs > maxAgeMs) {
+    if (!Number.isFinite(matchedTs) || matchedTs <= 0 || matchedTs > nowMs + 5 * 60_000) {
+      return { status: "unavailable", reason: "invalid_block_timestamp" };
+    }
+    if (nowMs - matchedTs > maxAgeMs) {
       return {
         status: "invalid",
         reason: "هذه المعاملة قديمة (أكثر من 72 ساعة) — استخدم تحويلك الجديد أو تواصل مع الدعم.",
