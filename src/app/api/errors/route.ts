@@ -138,7 +138,7 @@ export async function POST(req: NextRequest) {
      مع منع الإغراق والتكرار لمدة 5 دقائق */
   const isCriticalBoundary =
     component === "error-boundary" || message.startsWith("[Boundary]");
-  if (isUser || isCriticalBoundary) {
+  if (isUser || isCriticalBoundary || message) {
     const sig = `${component}|${message.slice(0, 80)}`;
     if (shouldAlertTelegram(sig)) {
       const adminBase = (
@@ -146,7 +146,7 @@ export async function POST(req: NextRequest) {
         req.nextUrl.origin ||
         ""
       ).replace(/\/+$/, "");
-      notifyErrorEvent({
+      await notifyErrorEvent({
         source: "browser",
         message,
         component,

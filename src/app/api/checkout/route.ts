@@ -2,7 +2,7 @@ import { NextRequest } from "next/server";
 import { randomUUID } from "crypto";
 import { auth } from "@/lib/auth";
 import { db } from "@/db";
-import { transactions, users } from "@/db/schema";
+import { paymentRequests, transactions, users } from "@/db/schema";
 import { and, eq, gte, sql } from "drizzle-orm";
 import { findPlan, MONTH_DAYS } from "@/lib/plans";
 import { logEvent } from "@/lib/logger";
@@ -81,7 +81,12 @@ export async function POST(req: NextRequest) {
       )
     )
     .limit(1);
-  if (pendingTx.length) {
+  const pendingInstantRequest = await db
+    .select({ id: paymentRequests.id })
+    .from(paymentRequests)
+    .where(and(eq(paymentRequests.userId, session.user.dbId), eq(paymentRequests.status, "manual_review")))
+    .limit(1);
+  if (pendingTx.length || pendingInstantRequest.length) {
     return noStoreJson(
       {
         ok: false,

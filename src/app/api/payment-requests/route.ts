@@ -147,7 +147,7 @@ export async function POST(req: NextRequest) {
     );
   }
 
-  /* منع التكرار: طلب معلّق أو مؤكد لنفس الباقة لنفس المستخدم */
+  /* منع تكرار الطلبات غير المحسومة فقط؛ الدفعات القديمة لا تمنع التجديد أو شراء خدمة جديدة. */
   const existing = await db
     .select({ id: paymentRequests.id, status: paymentRequests.status })
     .from(paymentRequests)
@@ -155,20 +155,16 @@ export async function POST(req: NextRequest) {
       and(
         eq(paymentRequests.userId, session.user.dbId),
         eq(paymentRequests.plan, plan.id),
-        inArray(paymentRequests.status, ["pending", "manual_review", "paid"])
+        inArray(paymentRequests.status, ["pending", "manual_review"])
       )
     )
     .limit(1);
 
   if (existing.length) {
-    const s = existing[0].status;
     return noStoreJson(
       {
         ok: false,
-        message:
-          s === "paid"
-            ? "هذه الباقة مفعّلة في حسابك أصلاً."
-            : "لديك طلب قيد المراجعة لنفس الباقة — تابع حالته من الصفحة.",
+        message: "لديك طلب قيد المراجعة لنفس الباقة — تابع حالته من الصفحة.",
       },
       { status: 409 }
     );
